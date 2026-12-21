@@ -23,9 +23,12 @@ export function selectRoom(
   }
 
   return rooms
-    .filter(room => room.capacity >= attendees)
+    .filter((room) => room.capacity >= attendees)
     .sort((a, b) => a.capacity - b.capacity)
-    .find(room => !reservations.some(booking =>
-      booking.roomId === room.id && booking.start < end && start < booking.end
-    ));
+    .find(
+      (room) =>
+        !reservations.some(
+          (booking) => booking.roomId === room.id && booking.start < end && start < booking.end,
+        ),
+    );
 }
