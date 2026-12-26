@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, Text, View } from 'react-native';
 import type { BookingApi } from '../shared/bookingApi.ts';
+import { BookingReview } from './BookingReview';
 import { Choice, styles as s } from './controls';
 import { bookingDays, dateLabel, findTimes, stockholmToday, timeLabel } from './schedule';
 
@@ -12,6 +13,9 @@ export function Availability({ api }: { api: BookingApi }) {
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<Awaited<ReturnType<typeof findTimes>> | 'error'>();
   const days = bookingDays(today);
+  const [selection, setSelection] = useState<{ date: string; start: number }>();
+  const [alias, setAlias] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     function reload() {
@@ -47,7 +51,7 @@ export function Availability({ api }: { api: BookingApi }) {
   }, [api, today, date, attendees, duration, refresh]);
 
   return (
-    <ScrollView contentContainerStyle={s.page}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
       <Text style={s.title}>Book a room</Text>
       <View style={s.row}>
         <Text style={[s.heading, { flex: 1 }]}>People</Text>
@@ -87,6 +91,24 @@ export function Availability({ api }: { api: BookingApi }) {
       </ScrollView>
       <View style={{ height: 1, backgroundColor: '#d5e0dc', marginVertical: 6 }} />
       <Text style={s.heading}>Available times</Text>
+      {!!notice && (
+        <Text accessibilityRole="alert" style={s.note}>
+          {notice}
+        </Text>
+      )}
+      {selection && (
+        <BookingReview
+          api={api}
+          selection={{ ...selection, attendees, duration }}
+          alias={alias}
+          onAlias={setAlias}
+          onClose={(message) => {
+            setSelection(undefined);
+            setNotice(message ?? '');
+            setRefresh((value) => value + 1);
+          }}
+        />
+      )}
       {!result ? (
         <Text style={s.note}>Checking availability…</Text>
       ) : result === 'error' ? (
@@ -95,13 +117,19 @@ export function Availability({ api }: { api: BookingApi }) {
         <Text style={s.note}>No times left. Try a different date or duration.</Text>
       ) : (
         <>
-          {date !== result.date && <Text style={s.note}>No times left today. Next available</Text>}
+          {date !== result.date && (
+            <Text style={s.note}>No times left today. Showing the next available day.</Text>
+          )}
           <Text style={s.note}>{dateLabel(result.date)} · Stockholm time</Text>
-          {result.starts.map((start) => (
-            <Text style={s.heading} key={start}>
-              {timeLabel(start)} – {timeLabel(start + duration)}
-            </Text>
-          ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {result.starts.map((start) => (
+              <View key={start} style={{ width: '48%', minWidth: 125 }}>
+                <Choice onPress={() => setSelection({ date: result.date, start })}>
+                  {timeLabel(start)} – {timeLabel(start + duration)}
+                </Choice>
+              </View>
+            ))}
+          </View>
         </>
       )}
     </ScrollView>
