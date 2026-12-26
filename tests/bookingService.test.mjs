@@ -23,6 +23,7 @@ test('returns each start once, only when a suitable room is free for the full ho
     now,
   );
   assert.deepEqual(await api.findAvailability(query), [960, 990, 1020]);
+  assert.deepEqual(await api.findAvailability(request), [960, 990, 1020]);
   assert.deepEqual(
     await api.findAvailability({ ...query, attendees: 2 }),
     [900, 930, 960, 990, 1020],

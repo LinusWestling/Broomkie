@@ -1,4 +1,4 @@
-import type { BookingApi } from '../../../shared/bookingApi.ts';
+import type { AvailabilityQuery, BookingApi } from '../../../shared/bookingApi.ts';
 import type { BookingRepository } from './bookingRepository.ts';
 import { allowedStartTimes } from '../domain/bookingTimes.ts';
 import { selectRoom } from '../domain/selectRoom.ts';
@@ -7,25 +7,33 @@ export function createBookingService(
   repository: BookingRepository,
   now = () => new Date(),
 ): BookingApi {
+  function startsFor(query: AvailabilityQuery) {
+    return allowedStartTimes(query.date, query.duration, now());
+  }
+
   return {
-    async findAvailability({ date, duration, attendees }) {
-      const starts = allowedStartTimes(date, duration, now());
+    async findAvailability(query) {
+      const starts = startsFor(query);
       if (!starts.length) return [];
 
-      const { rooms, reservations } = await repository.loadDay(date);
+      const { rooms, reservations } = await repository.loadDay(query.date);
       return starts.filter((start) =>
-        selectRoom(rooms, reservations, { start, end: start + duration, attendees }),
+        selectRoom(rooms, reservations, {
+          start,
+          end: start + query.duration,
+          attendees: query.attendees,
+        }),
       );
     },
 
     async bookRoom(request) {
-      const { date, duration, start, attendees, bookedBy } = request;
+      const { start, attendees, bookedBy } = request;
       const alias = bookedBy.alias.trim();
       if (
         !alias ||
         !Number.isInteger(attendees) ||
         attendees < 1 ||
-        !allowedStartTimes(date, duration, now()).includes(start)
+        !startsFor(request).includes(start)
       ) {
         return { status: 'invalid' };
       }

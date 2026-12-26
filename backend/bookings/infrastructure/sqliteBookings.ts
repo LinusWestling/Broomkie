@@ -27,7 +27,7 @@ export function createSQLiteBookings(db: Database): BookingRepository {
     CREATE INDEX IF NOT EXISTS bookings_date ON bookings(date);
   `);
 
-  function loadDay(date: string) {
+  function readDay(date: string) {
     return {
       rooms: db.getAllSync<Room>('SELECT id, name, capacity FROM rooms ORDER BY id'),
       reservations: db.getAllSync<Reservation>(
@@ -37,9 +37,26 @@ export function createSQLiteBookings(db: Database): BookingRepository {
     };
   }
 
+  const days = new Map<string, ReturnType<typeof readDay>>();
+  let version: string | undefined;
+
   return {
     async loadDay(date) {
-      return loadDay(date);
+      // data_version tracks other connections. total_changes() tracks writes on this one.
+      const [current] = db.getAllSync<{ version: string }>(
+        "SELECT data_version || ':' || total_changes() AS version FROM pragma_data_version",
+      );
+      if (current.version !== version) {
+        days.clear();
+        version = current.version;
+      }
+
+      // Keep the two most recently viewed dates. Recompute time and capacity filters each time.
+      const day = days.get(date) ?? readDay(date);
+      days.delete(date);
+      days.set(date, day);
+      if (days.size > 2) days.delete(days.keys().next().value!);
+      return day;
     },
 
     async reserveIfAvailable({ date, start, duration, attendees, bookedBy }) {
@@ -48,22 +65,24 @@ export function createSQLiteBookings(db: Database): BookingRepository {
       try {
         db.execSync('BEGIN IMMEDIATE');
         started = true;
-        const { rooms, reservations } = loadDay(date);
+        const { rooms, reservations } = readDay(date);
         const end = start + duration;
         const room = selectRoom(rooms, reservations, { start, end, attendees });
-        if (room) {
-          db.runSync(
-            'INSERT INTO bookings (roomId, date, start, end, attendees, alias) VALUES (?, ?, ?, ?, ?, ?)',
-            room.id,
-            date,
-            start,
-            end,
-            attendees,
-            bookedBy.alias,
-          );
+        if (!room) {
+          db.execSync('ROLLBACK');
+          return { status: 'unavailable' };
         }
+        const { lastInsertRowId } = db.runSync(
+          'INSERT INTO bookings (roomId, date, start, end, attendees, alias) VALUES (?, ?, ?, ?, ?, ?)',
+          room.id,
+          date,
+          start,
+          end,
+          attendees,
+          bookedBy.alias,
+        );
         db.execSync('COMMIT');
-        return room ? { status: 'booked', roomName: room.name } : { status: 'unavailable' };
+        return { status: 'booked', bookingId: lastInsertRowId, roomName: room.name };
       } catch (error) {
         if (started) db.execSync('ROLLBACK');
         if (/SQLITE_BUSY|database is locked/i.test(String(error))) return { status: 'busy' };

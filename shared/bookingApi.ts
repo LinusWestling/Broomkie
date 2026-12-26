@@ -11,7 +11,8 @@ export type BookingRequest = AvailabilityQuery & {
 };
 
 export type BookingResult =
-  { status: 'booked'; roomName: string } | { status: 'invalid' | 'unavailable' | 'busy' };
+  | { status: 'booked'; bookingId: number; roomName: string }
+  | { status: 'invalid' | 'unavailable' | 'busy' };
 
 export interface BookingApi {
   findAvailability(query: AvailabilityQuery): Promise<number[]>;
