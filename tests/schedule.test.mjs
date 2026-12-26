@@ -27,3 +27,23 @@ test('today falls forward to the first free weekday, keeping the filters', async
     starts: [],
   });
 });
+
+test('a failed fallback day surfaces the error and can be found on retry', async () => {
+  const failure = new Error('test availability read failed');
+  const visited = [];
+  let shouldFail = true;
+  const api = {
+    async findAvailability({ date }) {
+      visited.push(date);
+      if (date === days[1] && shouldFail) throw failure;
+      return date === days[1] ? [540] : [];
+    },
+  };
+
+  await assert.rejects(findTimes(api, query, days), (error) => error === failure);
+  assert.deepEqual(visited, days.slice(0, 2));
+
+  shouldFail = false;
+  assert.deepEqual(await findTimes(api, query, days), { date: days[1], starts: [540] });
+  assert.deepEqual(visited, [...days.slice(0, 2), ...days.slice(0, 2)]);
+});
