@@ -52,7 +52,14 @@ export function Availability({ api }: { api: BookingApi }) {
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
-      <Text style={s.title}>Book a room</Text>
+      <View style={{ gap: 6, marginBottom: 8 }}>
+        <Text style={{ color: '#076650', fontSize: 12, fontWeight: '700', letterSpacing: 1.2 }}>
+          BROOMKIE
+        </Text>
+        <Text accessibilityRole="header" style={s.title}>
+          Book a room
+        </Text>
+      </View>
       <View style={s.row}>
         <Text style={[s.heading, { flex: 1 }]}>People</Text>
         <View style={[s.row, { width: 160 }]}>
@@ -90,7 +97,9 @@ export function Availability({ api }: { api: BookingApi }) {
         ))}
       </ScrollView>
       <View style={{ height: 1, backgroundColor: '#d5e0dc', marginVertical: 6 }} />
-      <Text style={s.heading}>Available times</Text>
+      <Text accessibilityRole="header" style={s.heading}>
+        Available times
+      </Text>
       {!!notice && (
         <Text accessibilityRole="alert" style={s.note}>
           {notice}
@@ -123,7 +132,7 @@ export function Availability({ api }: { api: BookingApi }) {
           <Text style={s.note}>{dateLabel(result.date)} · Stockholm time</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {result.starts.map((start) => (
-              <View key={start} style={{ width: '48%', minWidth: 125 }}>
+              <View key={start} style={{ flexBasis: '46%', flexGrow: 1, minWidth: 125 }}>
                 <Choice onPress={() => setSelection({ date: result.date, start })}>
                   {timeLabel(start)} – {timeLabel(start + duration)}
                 </Choice>

@@ -33,9 +33,17 @@ export function Choice({
 }
 
 export const styles = StyleSheet.create({
-  page: { padding: 22, gap: 16, width: '100%', maxWidth: 580, alignSelf: 'center' },
-  title: { fontSize: 33, fontWeight: '700', letterSpacing: -1, color: '#122f2a' },
-  heading: { fontSize: 18, fontWeight: '600', color: '#122f2a' },
+  page: {
+    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingBottom: 40,
+    gap: 16,
+    width: '100%',
+    maxWidth: 580,
+    alignSelf: 'center',
+  },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -1.2, color: '#122f2a' },
+  heading: { fontSize: 17, fontWeight: '700', color: '#122f2a' },
   note: { fontSize: 15, lineHeight: 21, color: '#536963' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   choice: {
@@ -44,12 +52,12 @@ export const styles = StyleSheet.create({
     minWidth: 48,
     backgroundColor: '#fff',
     paddingHorizontal: 10,
-    borderRadius: 14,
+    borderRadius: 12,
     paddingVertical: 12,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#d5e0dc',
+    borderColor: '#d0ddd7',
   },
   active: { backgroundColor: '#076650', borderColor: '#076650' },
   choiceText: {
