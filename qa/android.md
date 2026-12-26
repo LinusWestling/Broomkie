@@ -16,14 +16,15 @@ In a disposable checkout, replace the `const api = createLocalBookingApi();` lin
 ```ts
 import type { BookingApi } from './shared/bookingApi';
 
-let reads = 0;
+const recoverAt = Date.now() + 15_000;
 let saves = 0;
 const api: BookingApi = {
   async findAvailability() {
-    if (++reads === 1) throw new Error('QA read failure');
+    if (Date.now() < recoverAt) throw new Error('QA read failure');
     return saves < 3 ? [540, 600] : [600];
   },
   async bookRoom() {
+    if (!saves) await new Promise((resolve) => setTimeout(resolve, 6000));
     switch (++saves) {
       case 1:
         return { status: 'busy' };
@@ -38,8 +39,8 @@ const api: BookingApi = {
 };
 ```
 
-Restart the app to reset the counters. Use the default group size and duration.
+Reload the running app to restart the failure window. The first 15 seconds cover both the initial lookup and the automatic foreground refresh. Use the default group size and duration.
 
-1. On the first load, expect **Couldn’t load times. Retry**. Tap it before a minute elapses. Expect 09:00 and 10:00.
-2. Choose 09:00, enter `QA Team` and submit. The first tap should show the database-busy message. The second should show the save error. Both should leave the review open, preserve the alias and allow retry.
+1. On the first load, expect **Couldn’t load times. Retry**. Wait 15 seconds after reload, then tap it before the one-minute refresh. Expect 09:00 and 10:00.
+2. Choose 09:00, enter `QA Team` and submit. During the six-second delay, check that a second tap and Android Back leave the pending booking alone. Expect the database-busy message after the delay. The second should show the save error. Both should leave the review open, preserve the alias and allow retry.
 3. Submit a third time. Expect the review to close, the stale-time notice to appear, and the 09:00 slot to disappear. Open 10:00 and submit again to confirm recovery. A fixture result of `invalid` on the third submission should use the same stale-time path.
