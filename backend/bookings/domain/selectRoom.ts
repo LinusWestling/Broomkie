@@ -10,7 +10,7 @@ type Interval = {
   end: number;
 };
 
-type Reservation = Interval & { roomId: string };
+export type Reservation = Interval & { roomId: string };
 
 export function selectRoom(
   rooms: readonly Room[],
