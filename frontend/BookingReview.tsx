@@ -70,7 +70,19 @@ export function BookingReview({ api, selection, alias, onAlias, onClose }: Props
             <Text accessibilityRole="header" style={s.title}>
               {room ? 'Room booked' : 'Review booking'}
             </Text>
-            <View style={{ gap: 10, backgroundColor: 'white', borderRadius: 18, padding: 20 }}>
+            <View
+              style={{
+                gap: 10,
+                backgroundColor: 'white',
+                borderRadius: 18,
+                padding: 20,
+                borderWidth: 1,
+                borderColor: '#d0ddd7',
+              }}
+            >
+              <Text style={{ color: '#076650', fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>
+                MEETING DETAILS
+              </Text>
               {!!room && <Text style={[s.title, { color: '#076650' }]}>{room}</Text>}
               <Text style={s.heading}>
                 {dateLabel(date)} · {timeLabel(start)} – {timeLabel(start + duration)}
@@ -86,6 +98,7 @@ export function BookingReview({ api, selection, alias, onAlias, onClose }: Props
             ) : (
               <>
                 <Text style={s.heading}>Booking alias</Text>
+                <Text style={s.note}>Use a team nickname. No personal details needed.</Text>
                 <TextInput
                   autoFocus
                   accessibilityLabel="Booking alias"
