@@ -3,9 +3,9 @@
 Broomkie is a mobile meeting-room booking prototype built with Expo and React Native. Choose the number of people, duration and date, then select an available time and review the booking.
 
 <p>
-  <img src="screenshots/availability.png" alt="Available meeting times" width="220" />
-  <img src="screenshots/review.png" alt="Booking review" width="220" />
-  <img src="screenshots/confirmation.png" alt="Booking confirmation" width="220" />
+  <img src="devdoc/screenshots/availability.png" alt="Available meeting times" width="220" />
+  <img src="devdoc/screenshots/review.png" alt="Booking review" width="220" />
+  <img src="devdoc/screenshots/confirmation.png" alt="Booking confirmation" width="220" />
 </p>
 
 ## Run locally
@@ -39,6 +39,6 @@ Bookings and room data are stored locally in SQLite on the device. Availability 
 
 The prototype assumes Stockholm time, weekday bookings between 08:00 and 18:00, half-hour start intervals and a booking window through 14 days ahead. Durations are 30, 60, 90 or 120 minutes. Bookings include the alias and group size. There are no participant lists, edits or cancellations.
 
-See the [Android and error recovery checks](qa/android.md) for a manual test plan.
+See the [Android and error recovery checks](devdoc/qa/android.md) for a manual test plan.
 
-[Follow a booking through the code](guides/architecture.md) to see how the app handles overlapping requests.
+[Follow a booking through the code](devdoc/guides/architecture.md) to see how the app handles overlapping requests.

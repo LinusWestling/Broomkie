@@ -11,7 +11,7 @@ Use a fresh Android emulator with Expo Go for SDK 58. From the project root, run
 
 ## Check error recovery with a fake booking API
 
-In a disposable checkout, replace the `const api = createLocalBookingApi();` line in [App.tsx](../App.tsx) with this test double. Local storage works offline, so disconnecting from the network won't simulate these failures.
+In a disposable checkout, replace the `const api = createLocalBookingApi();` line in [App.tsx](../../App.tsx) with this test double. Local storage works offline, so disconnecting from the network won't simulate these failures.
 
 ```ts
 import type { BookingApi } from './shared/bookingApi';
