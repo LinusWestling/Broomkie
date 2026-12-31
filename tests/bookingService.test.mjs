@@ -56,3 +56,23 @@ test('trims the alias and lets the atomic reservation decide whether the slot is
   );
   assert.deepEqual(await api.bookRoom(request), { status: 'unavailable' });
 });
+
+test('rejects a slot that expires while the guest reviews it', async () => {
+  let time = new Date('2026-03-23T15:00:00Z'); // 16:00 in Stockholm
+  const api = createBookingService(
+    {
+      async loadDay() {
+        return { rooms: [{ id: 'a', capacity: 4 }], reservations: [] };
+      },
+      async reserveIfAvailable() {
+        assert.fail('an expired slot must not reach storage');
+      },
+    },
+    () => time,
+  );
+
+  assert.ok((await api.findAvailability(query)).includes(request.start));
+  time = new Date('2026-03-23T15:00:01Z');
+  assert.deepEqual(await api.bookRoom(request), { status: 'invalid' });
+  assert.ok(!(await api.findAvailability(query)).includes(request.start));
+});
