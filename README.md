@@ -40,3 +40,5 @@ Bookings and room data are stored locally in SQLite on the device. Availability 
 The prototype assumes Stockholm time, weekday bookings between 08:00 and 18:00, half-hour start intervals and a booking window through 14 days ahead. Durations are 30, 60, 90 or 120 minutes. Bookings include the alias and group size. There are no participant lists, edits or cancellations.
 
 See the [Android and error recovery checks](qa/android.md) for a manual test plan.
+
+[Follow a booking through the code](guides/architecture.md) to see how the app handles overlapping requests.
