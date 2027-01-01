@@ -4,10 +4,10 @@ Use a fresh Android emulator with Expo Go for SDK 58. From the project root, run
 
 ## Check bookings with SQLite
 
-1. On a weekend or after closing, check that **Today** explains the fallback and shows the next available weekday in Stockholm time. Choose a future weekday explicitly for the remaining checks.
-2. Set 12 people and 120 minutes. Open 08:00–10:00. Check that empty and whitespace aliases disable **Book room**. Enter `QA Team`, back out with Android Back or **Change time**, and confirm no room was booked.
-3. Reopen the slot and book it. Expect **Room booked**, **Pine**, and the selected date, time and group size. Tap **Done**. Confirm that 08:00 and 08:30 are gone and 10:00 is still available. Force-stop Expo Go, reopen the same URL, and verify those results again using the same filters and day.
-4. On a fresh weekday, successive two-hour bookings for 12 people starting at 08:00, 10:00, 12:00, 14:00 and 16:00 occupy Pine for the full day. Expect the empty-state message on that explicitly selected day. Choose a different weekday to recover.
+1. Check that the screen opens at the first free hour today. On a weekend or after closing, it should open on the next weekday. Swipe sideways and check that the day names follow their columns. Scroll down and check that the day names stay visible.
+2. Set 12 participants and tap 08:00–09:00 on a future weekday. Check that clearing the alias disables **Book** and that the dice fills in a new one. Open **To**, pick 10:00, then reopen it and press Android Back. Only the list should close. Press Back again and confirm no room was booked.
+3. Book 08:00–10:00 on that day. Expect a toast naming **Pine** with the date and time. Confirm that 08:00 and 09:00 are crossed out and 10:00 is still free. Force-stop Expo Go, reopen the same URL, and check again with 12 participants.
+4. Book 10:00–10:30 on the same day. Expect the 10:00 card to split, with only 10:30–11:00 available. Lower the group size to 8 and confirm the whole day is free again.
 
 ## Check error recovery with a fake booking API
 
@@ -22,7 +22,12 @@ let saves = 0;
 const api: BookingApi = {
   async findAvailability() {
     if (Date.now() < recoverAt) throw new Error('QA read failure');
-    return [{ date, starts: saves < 3 ? [540, 600] : [600] }];
+    const free = saves < 3 ? [540, 600] : [600];
+    const slots = Array.from({ length: 20 }, (_, index) => {
+      const start = 480 + index * 30;
+      return { start, longest: free.includes(start) ? 60 : 0 };
+    });
+    return [{ date, slots }];
   },
   async bookRoom() {
     if (!saves) await new Promise((resolve) => setTimeout(resolve, 6000));
@@ -40,8 +45,8 @@ const api: BookingApi = {
 };
 ```
 
-Reload the running app to restart the failure window. The first 15 seconds cover both the initial lookup and the automatic foreground refresh. Use the default group size and duration.
+Reload the running app to restart the failure window. The first 15 seconds cover both the initial lookup and the automatic foreground refresh. Use the default group size.
 
-1. On the first load, expect **Couldn’t load times. Retry**. Wait 15 seconds after reload, then tap it before the one-minute refresh. Expect 09:00 and 10:00.
-2. Choose 09:00, enter `QA Team` and submit. During the six-second delay, check that a second tap and Android Back leave the pending booking alone. Expect the database-busy message after the delay. The second should show the save error. Both should leave the review open, preserve the alias and allow retry.
-3. Submit a third time. Expect the review to close, the stale-time notice to appear, and the 09:00 slot to disappear. Open 10:00 and submit again to confirm recovery. A fixture result of `invalid` on the third submission should use the same stale-time path.
+1. On the first load, expect **Couldn’t load times. Retry**. Wait 15 seconds after reload, then tap it before the one-minute refresh. Expect 09:00 and 10:00 to be available.
+2. Tap 09:00 and **Book**. During the six-second delay, check that a second tap and Android Back leave the pending booking alone. Expect the database-busy message after the delay. The second attempt should show the save error. Both should leave the popup open, keep the alias and allow retry.
+3. Submit a third time. Expect the popup to stay open with the message that the time is no longer available, and **Book** to be disabled. Pick 10:00 under **From** and book it to confirm recovery. A fixture result of `invalid` on the third submission should behave the same way.
