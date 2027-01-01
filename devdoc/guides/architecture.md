@@ -5,8 +5,8 @@ Broomkie is an Expo/React Native app with a local SQLite database. The TypeScrip
 ## Request flow
 
 1. [App](../../App.tsx) creates a local API once and injects it into [Availability](../../frontend/Availability.tsx). The [local adapter](../../backend/localBookingApi.ts) opens `broomkie.db` and composes the service with the SQLite repository.
-2. Changing the group size, duration or date triggers [findTimes](../../frontend/schedule.ts), which calls `findAvailability` for the chosen day. When browsing today, it searches later offered days sequentially if necessary. It also refreshes every minute and on foregrounding.
-3. The [booking service](../../backend/bookings/application/bookingService.ts) generates allowed starts, loads rooms and reservations for the day, and uses [room selection](../../backend/bookings/domain/selectRoom.ts) to filter starts. The smallest sufficient free room wins. Intervals that touch at their boundaries do not overlap.
+2. Availability calls `findAvailability` once for every bookable day from today through 14 days ahead and keeps the result in component state. Changing the date only reads that cached result. When today is full, [dayToShow](../../frontend/schedule.ts) picks the next day with free times. Changing the group size or duration, the one-minute timer, foregrounding the app and closing a booking all fetch the full range again.
+3. The [booking service](../../backend/bookings/application/bookingService.ts) lists the bookable dates, loads rooms and reservations for the whole range in one call, generates allowed starts per day, and uses [room selection](../../backend/bookings/domain/selectRoom.ts) to filter starts. The smallest sufficient free room wins. Intervals that touch at their boundaries do not overlap.
 4. [Booking review](../../frontend/BookingReview.tsx) submits the selection and guest alias through the [shared API contract](../../shared/bookingApi.ts). The service trims and validates the alias, attendee count and start before asking the repository to reserve. The UI handles booked, invalid, unavailable and busy outcomes.
 
 [Time rules](../../backend/bookings/domain/bookingTimes.ts) use Stockholm calendar time, weekdays, a 14-day horizon, 08:00–18:00 opening hours, half-hour starts and durations of 30, 60, 90 or 120 minutes. Selecting a start time leaves the room available until submission.
@@ -15,7 +15,7 @@ Broomkie is an Expo/React Native app with a local SQLite database. The TypeScrip
 
 The [SQLite repository](../../backend/bookings/infrastructure/sqliteBookings.ts) starts `BEGIN IMMEDIATE` before reading the day, selects a room from fresh data and inserts within the same short transaction. It commits on success, rolls back if no room is available, and reports lock contention as busy. This serializes cooperating SQLite writers sharing that database. A direct SQL insert can still bypass the overlap check.
 
-For availability, the repository keeps at most two recently used days of rooms and reservations. It clears the cache when SQLite `data_version` or the connection's `total_changes()` changes. Time and capacity filtering is recalculated on each request. Booking bypasses the cache, so a stale availability display cannot by itself create a conflicting reservation.
+Availability is cached only in the frontend, as the last fetched range and its filters. The repository reads SQLite on every request. Booking never uses the cached range, so a stale availability display cannot by itself create a conflicting reservation.
 
 ## Boundaries and evolution
 

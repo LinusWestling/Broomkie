@@ -27,36 +27,20 @@ export function createSQLiteBookings(db: Database): BookingRepository {
     CREATE INDEX IF NOT EXISTS bookings_date ON bookings(date);
   `);
 
-  function readDay(date: string) {
+  function readDays(from: string, to: string) {
     return {
       rooms: db.getAllSync<Room>('SELECT id, name, capacity FROM rooms ORDER BY id'),
-      reservations: db.getAllSync<Reservation>(
-        'SELECT roomId, start, end FROM bookings WHERE date = ?',
-        date,
+      reservations: db.getAllSync<Reservation & { date: string }>(
+        'SELECT roomId, date, start, end FROM bookings WHERE date BETWEEN ? AND ?',
+        from,
+        to,
       ),
     };
   }
 
-  const days = new Map<string, ReturnType<typeof readDay>>();
-  let version: string | undefined;
-
   return {
-    async loadDay(date) {
-      // data_version tracks other connections. total_changes() tracks writes on this one.
-      const [current] = db.getAllSync<{ version: string }>(
-        "SELECT data_version || ':' || total_changes() AS version FROM pragma_data_version",
-      );
-      if (current.version !== version) {
-        days.clear();
-        version = current.version;
-      }
-
-      // Keep the two most recently viewed dates. Recompute time and capacity filters each time.
-      const day = days.get(date) ?? readDay(date);
-      days.delete(date);
-      days.set(date, day);
-      if (days.size > 2) days.delete(days.keys().next().value!);
-      return day;
+    async loadDays(from, to) {
+      return readDays(from, to);
     },
 
     async reserveIfAvailable({ date, start, duration, attendees, bookedBy }) {
@@ -65,7 +49,7 @@ export function createSQLiteBookings(db: Database): BookingRepository {
       try {
         db.execSync('BEGIN IMMEDIATE');
         started = true;
-        const { rooms, reservations } = readDay(date);
+        const { rooms, reservations } = readDays(date, date);
         const end = start + duration;
         const room = selectRoom(rooms, reservations, { start, end, attendees });
         if (!room) {

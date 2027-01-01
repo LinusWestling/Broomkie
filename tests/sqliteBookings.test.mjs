@@ -41,15 +41,16 @@ test('assigns the smallest free room, keeps adjacent times and separates days', 
     bookingId: 2,
     roomName: 'Cedar',
   });
-  const day = await repository.loadDay(request.date);
-  assert.equal(day.rooms.length, 6);
-  assert.deepEqual(Object.keys(day.reservations[0]).sort(), ['end', 'roomId', 'start']);
+  const loaded = await repository.loadDays(request.date, request.date);
+  assert.equal(loaded.rooms.length, 6);
+  assert.deepEqual(Object.keys(loaded.reservations[0]).sort(), ['date', 'end', 'roomId', 'start']);
 
   await api.bookRoom(request);
-  const times = await api.findAvailability(request);
+  const [{ starts: times }, tuesday] = await api.findAvailability(request);
   assert.ok(times.includes(480) && times.includes(600));
   assert.ok(!times.includes(510) && !times.includes(540) && !times.includes(570));
-  assert.ok((await api.findAvailability({ ...request, date: '2026-03-24' })).includes(540));
+  assert.equal(tuesday.date, '2026-03-24');
+  assert.ok(tuesday.starts.includes(540));
 });
 
 test('two connections see busy during a write and unavailable after the last room is taken', async (t) => {
@@ -58,7 +59,7 @@ test('two connections see busy during a write and unavailable after the last roo
   const file = join(dir, 'test.db');
   const first = connect(t, file);
   const second = connect(t, file);
-  assert.ok((await second.api.findAvailability(request)).includes(request.start));
+  assert.ok((await second.api.findAvailability(request))[0].starts.includes(request.start));
   first.db.exec('BEGIN IMMEDIATE');
   assert.deepEqual(await second.api.bookRoom(request), { status: 'busy' });
   first.db.exec('ROLLBACK');
@@ -71,7 +72,7 @@ test('two connections see busy during a write and unavailable after the last roo
   assert.deepEqual(await second.api.bookRoom({ ...request, start: 570 }), {
     status: 'unavailable',
   });
-  assert.ok(!(await second.api.findAvailability(request)).includes(request.start));
+  assert.ok(!(await second.api.findAvailability(request))[0].starts.includes(request.start));
   const rows = second.db.prepare('SELECT alias FROM bookings').all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].alias, request.bookedBy.alias);
@@ -87,16 +88,15 @@ test('an insert failure rolls back the transaction and releases the lock', async
   assert.equal((await api.bookRoom(request)).status, 'booked');
 });
 
-test('reuses the last two viewed dates and invalidates after booking', async (t) => {
+test('loads an inclusive date range and sees new bookings immediately', async (t) => {
   const { repository, api } = connect(t);
-  const monday = await repository.loadDay(request.date);
-  const tuesday = await repository.loadDay('2026-03-24');
-  assert.equal(await repository.loadDay(request.date), monday);
-  await repository.loadDay('2026-03-25');
-  assert.equal(await repository.loadDay(request.date), monday);
-  assert.notEqual(await repository.loadDay('2026-03-24'), tuesday);
+  for (const date of ['2026-03-23', '2026-03-24', '2026-03-25', '2026-03-26']) {
+    assert.equal((await api.bookRoom({ ...request, date })).status, 'booked');
+  }
+  const { reservations } = await repository.loadDays('2026-03-24', '2026-03-25');
+  assert.deepEqual(reservations.map(({ date }) => date).sort(), ['2026-03-24', '2026-03-25']);
 
-  assert.ok((await api.findAvailability(request)).includes(request.start));
-  await api.bookRoom(request);
-  assert.ok(!(await api.findAvailability(request)).includes(request.start));
+  const days = await api.findAvailability(request);
+  assert.ok(days.slice(0, 4).every(({ starts }) => !starts.includes(request.start)));
+  assert.ok(days[4].starts.includes(request.start));
 });
