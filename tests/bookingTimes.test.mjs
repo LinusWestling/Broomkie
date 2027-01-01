@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allowedStartTimes } from '../backend/bookings/domain/bookingTimes.ts';
+import { allowedStartTimes, bookingDates } from '../backend/bookings/domain/bookingTimes.ts';
 
 const monday = '2026-03-23';
 const early = new Date('2026-03-23T06:00:00Z');
@@ -44,4 +44,18 @@ test('includes day 14 across both clock changes, but excludes past dates and day
     assert.deepEqual(allowedStartTimes(day15, 60, new Date(now)), []);
   }
   assert.deepEqual(allowedStartTimes('2026-03-20', 60, early), []);
+});
+
+test('lists today through day 14 in Stockholm, skipping later weekends', () => {
+  const dates = bookingDates(new Date('2026-03-26T23:30Z')); // Friday 00:30 in Stockholm
+  assert.equal(dates[0], '2026-03-27');
+  assert.equal(dates[1], '2026-03-30');
+  assert.equal(dates.at(-1), '2026-04-10');
+  assert.equal(dates.length, 11);
+
+  // Summer time began that day. Today stays first on a weekend.
+  assert.deepEqual(bookingDates(new Date('2026-03-29T10:00Z')).slice(0, 2), [
+    '2026-03-29',
+    '2026-03-30',
+  ]);
 });

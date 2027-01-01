@@ -9,13 +9,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { BookingApi, AvailabilityQuery } from '../shared/bookingApi.ts';
+import type { BookingApi, BookingRequest } from '../shared/bookingApi.ts';
 import { Choice, styles as s } from './controls';
 import { dateLabel, timeLabel } from './schedule';
 
 type Props = {
   api: BookingApi;
-  selection: AvailabilityQuery & { start: number };
+  selection: Omit<BookingRequest, 'bookedBy'>;
   alias: string;
   onAlias: (value: string) => void;
   onClose: (message?: string) => void;

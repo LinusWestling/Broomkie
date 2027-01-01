@@ -16,12 +16,13 @@ In a disposable checkout, replace the `const api = createLocalBookingApi();` lin
 ```ts
 import type { BookingApi } from './shared/bookingApi';
 
+const date = new Date().toISOString().slice(0, 10);
 const recoverAt = Date.now() + 15_000;
 let saves = 0;
 const api: BookingApi = {
   async findAvailability() {
     if (Date.now() < recoverAt) throw new Error('QA read failure');
-    return saves < 3 ? [540, 600] : [600];
+    return [{ date, starts: saves < 3 ? [540, 600] : [600] }];
   },
   async bookRoom() {
     if (!saves) await new Promise((resolve) => setTimeout(resolve, 6000));

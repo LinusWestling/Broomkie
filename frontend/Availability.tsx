@@ -1,27 +1,24 @@
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, Text, View } from 'react-native';
-import type { BookingApi } from '../shared/bookingApi.ts';
+import type { AvailabilityQuery, BookingApi, DayAvailability } from '../shared/bookingApi.ts';
 import { BookingReview } from './BookingReview';
 import { Choice, styles as s } from './controls';
-import { bookingDays, dateLabel, findTimes, stockholmToday, timeLabel } from './schedule';
+import { dateLabel, dayToShow, timeLabel } from './schedule';
 
 export function Availability({ api }: { api: BookingApi }) {
-  const [today, setToday] = useState(() => stockholmToday(new Date()));
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState<string>();
   const [attendees, setAttendees] = useState(1);
   const [duration, setDuration] = useState(60);
   const [refresh, setRefresh] = useState(0);
-  const [result, setResult] = useState<Awaited<ReturnType<typeof findTimes>> | 'error'>();
-  const days = bookingDays(today);
+  // The last two-week fetch, kept with its filters so changing them never shows mismatched times.
+  const [cached, setCached] = useState<AvailabilityQuery & { days: DayAvailability[] }>();
+  const [failed, setFailed] = useState(false);
   const [selection, setSelection] = useState<{ date: string; start: number }>();
   const [alias, setAlias] = useState('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
     function reload() {
-      const current = stockholmToday(new Date());
-      setToday(current);
-      setDate((previous) => (previous < current ? current : previous));
       setRefresh((value) => value + 1);
     }
     const timer = setInterval(reload, 60000);
@@ -36,19 +33,25 @@ export function Availability({ api }: { api: BookingApi }) {
 
   useEffect(() => {
     let active = true;
-    setResult(undefined);
-    findTimes(api, { date, attendees, duration }, bookingDays(today)).then(
-      (times) => {
-        if (active) setResult(times);
+    setFailed(false);
+    api.findAvailability({ attendees, duration }).then(
+      (days) => {
+        if (active) setCached({ attendees, duration, days });
       },
       () => {
-        if (active) setResult('error');
+        if (active) setFailed(true);
       },
     );
     return () => {
       active = false;
     };
-  }, [api, today, date, attendees, duration, refresh]);
+  }, [api, attendees, duration, refresh]);
+
+  const days = cached?.days ?? [];
+  const today = days[0]?.date;
+  const selectedDate = days.some((day) => day.date === date) ? date : today;
+  const current = cached?.attendees === attendees && cached.duration === duration;
+  const result = current ? dayToShow(days, selectedDate) : undefined;
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
@@ -91,8 +94,12 @@ export function Availability({ api }: { api: BookingApi }) {
       <Text style={s.heading}>Date</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
         {days.map((day) => (
-          <Choice key={day} selected={day === date} onPress={() => setDate(day)}>
-            {day === today ? 'Today' : dateLabel(day)}
+          <Choice
+            key={day.date}
+            selected={day.date === selectedDate}
+            onPress={() => setDate(day.date)}
+          >
+            {day.date === today ? 'Today' : dateLabel(day.date)}
           </Choice>
         ))}
       </ScrollView>
@@ -118,15 +125,15 @@ export function Availability({ api }: { api: BookingApi }) {
           }}
         />
       )}
-      {!result ? (
-        <Text style={s.note}>Checking availability…</Text>
-      ) : result === 'error' ? (
+      {failed ? (
         <Choice onPress={() => setRefresh(refresh + 1)}>Couldn’t load times. Retry</Choice>
+      ) : !result ? (
+        <Text style={s.note}>Checking availability…</Text>
       ) : !result.starts.length ? (
         <Text style={s.note}>No times left. Try a different date or duration.</Text>
       ) : (
         <>
-          {date !== result.date && (
+          {selectedDate !== result.date && (
             <Text style={s.note}>No times left today. Showing the next available day.</Text>
           )}
           <Text style={s.note}>{dateLabel(result.date)} · Stockholm time</Text>
