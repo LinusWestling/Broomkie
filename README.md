@@ -1,11 +1,11 @@
 # Broomkie
 
-Broomkie is a mobile meeting-room booking prototype built with Expo and React Native. Choose the number of people, duration and date, then select an available time and review the booking.
+Broomkie is a mobile meeting-room booking prototype built with Expo and React Native. Choose the number of participants, tap a free time under the day you want and book it in a popup.
 
 <p>
-  <img src="devdoc/screenshots/availability.png" alt="Available meeting times" width="220" />
-  <img src="devdoc/screenshots/review.png" alt="Booking review" width="220" />
-  <img src="devdoc/screenshots/confirmation.png" alt="Booking confirmation" width="220" />
+  <img src="devdoc/screenshots/availability.png" alt="Two days of meeting times side by side, with booked times crossed out" width="220" />
+  <img src="devdoc/screenshots/booking.png" alt="Booking popup with a random alias and From and To times" width="220" />
+  <img src="devdoc/screenshots/confirmation.png" alt="Toast confirming which room was booked" width="220" />
 </p>
 
 ## Run locally
@@ -31,9 +31,11 @@ The test suite uses Node's built-in test runner and covers booking rules, room s
 
 ## Design and scope
 
-The first screen shows times immediately, with one person and 60 minutes selected. If today is full, the next available day appears under its own date. Choosing a specific date keeps that date selected. The review screen shows the date, time and group size before asking for a team alias.
+The first screen shows two days side by side and half of the next one. Swipe sideways for the rest of the two-week window. Each card is one hour. When only half of it is free, the card splits in two. Booked and past times are crossed out and can't be tapped. The screen opens at the first free hour today, or on the next day with a free time.
 
-All six rooms have the same equipment. Group size filters rooms by capacity (2, 4, 4, 6, 8 or 12 seats), so there is no separate room picker. Try booking the same hour twice for three people on an empty day. The first booking gets Birch and the next gets Cedar.
+Tapping a card opens a popup with the hour filled in and a random alias. **From** and **To** open lists in 30-minute steps. After booking, a toast shows which room you got.
+
+All six rooms have the same equipment. Group size filters rooms by capacity (2, 4, 4, 6, 8 or 12 seats), so there is no separate room picker. A time counts as booked when no free room fits the group. Try booking the same hour twice for three people on an empty day. The first booking gets Birch and the next gets Cedar.
 
 Bookings and room data are stored locally in SQLite on the device. Availability and reservations are therefore local to that installation, with no shared server, account system or synchronization between devices. The app selects the smallest available room that fits the group and checks availability again when booking.
 
