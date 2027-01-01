@@ -1,70 +1,63 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
-export function Choice({
+export const colors = {
+  background: '#e8efeb',
+  ink: '#122f2a',
+  soft: '#3f5b53',
+  green: '#076650',
+  outline: '#7fa496',
+  edge: '#a9c3b8',
+  off: '#d9e1dd',
+  offOutline: '#b4c2bc',
+  offText: '#6f817a',
+};
+
+export function Button({
   children,
-  selected,
-  onPress,
+  primary = false,
   disabled = false,
   label,
+  onPress,
+  style,
 }: {
   children: ReactNode;
-  selected?: boolean;
-  onPress: () => void;
+  primary?: boolean;
   disabled?: boolean;
   label?: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected, disabled }}
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.choice,
-        selected && styles.active,
-        (pressed || disabled) && { opacity: 0.55 },
+        styles.button,
+        primary && { backgroundColor: colors.green, borderColor: colors.green },
+        style,
+        (pressed || disabled) && { opacity: 0.5 },
       ]}
     >
-      <Text style={[styles.choiceText, selected && { color: 'white' }]}>{children}</Text>
+      <Text style={[styles.buttonText, primary && { color: 'white' }]}>{children}</Text>
     </Pressable>
   );
 }
 
 export const styles = StyleSheet.create({
-  page: {
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 40,
-    gap: 16,
-    width: '100%',
-    maxWidth: 580,
-    alignSelf: 'center',
-  },
-  title: { fontSize: 34, fontWeight: '700', letterSpacing: -1.2, color: '#122f2a' },
-  heading: { fontSize: 17, fontWeight: '700', color: '#122f2a' },
-  note: { fontSize: 15, lineHeight: 21, color: '#536963' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  choice: {
-    flexGrow: 1,
-    minHeight: 48,
-    minWidth: 48,
-    backgroundColor: '#fff',
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    paddingVertical: 12,
-    justifyContent: 'center',
+  button: {
+    minHeight: 54,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    backgroundColor: 'white',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#d0ddd7',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
   },
-  active: { backgroundColor: '#076650', borderColor: '#076650' },
-  choiceText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#16493d',
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
+  buttonText: { fontSize: 17, fontWeight: '600', color: colors.ink },
+  note: { fontSize: 15, lineHeight: 21, color: colors.soft },
 });

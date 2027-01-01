@@ -1,8 +1,13 @@
-export const durations = [30, 60, 90, 120] as const;
+import { durations, slotMinutes } from '../../../shared/bookingApi.ts';
+
 const opens = 8 * 60;
 const closes = 18 * 60;
-const slotMinutes = 30;
 const daysAhead = 14;
+
+export const slotStarts = Array.from(
+  { length: (closes - opens) / slotMinutes },
+  (_, index) => opens + index * slotMinutes,
+);
 
 const stockholm = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Stockholm',
@@ -50,9 +55,7 @@ export function allowedStartTimes(date: string, duration: number, now: Date): nu
 
   const currentMinute =
     local.hour * 60 + local.minute + local.second / 60 + now.getMilliseconds() / 60_000;
-  const starts: number[] = [];
-  for (let start = opens; start + duration <= closes; start += slotMinutes) {
-    if (daysUntil > 0 || start >= currentMinute) starts.push(start);
-  }
-  return starts;
+  return slotStarts.filter(
+    (start) => start + duration <= closes && (daysUntil > 0 || start >= currentMinute),
+  );
 }

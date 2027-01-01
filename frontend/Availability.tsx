@@ -1,26 +1,25 @@
 import { useEffect, useState } from 'react';
-import { AppState, ScrollView, Text, View } from 'react-native';
-import type { AvailabilityQuery, BookingApi, DayAvailability } from '../shared/bookingApi.ts';
-import { BookingReview } from './BookingReview';
-import { Choice, styles as s } from './controls';
-import { dateLabel, dayToShow, timeLabel } from './schedule';
+import { AppState, StyleSheet, Text, View } from 'react-native';
+import type { BookingApi, DayAvailability } from '../shared/bookingApi.ts';
+import { BookingPopup, type Booked } from './BookingPopup';
+import { Button, colors, styles as shared } from './controls';
+import { DayColumns } from './DayColumns';
+import { dateLabel, timeLabel, type Card } from './schedule';
+import { Toast } from './Toast';
+
+const mostAttendees = 12;
 
 export function Availability({ api }: { api: BookingApi }) {
-  const [date, setDate] = useState<string>();
-  const [attendees, setAttendees] = useState(1);
-  const [duration, setDuration] = useState(60);
+  const [attendees, setAttendees] = useState(3);
   const [refresh, setRefresh] = useState(0);
-  // The last two-week fetch, kept with its filters so changing them never shows mismatched times.
-  const [cached, setCached] = useState<AvailabilityQuery & { days: DayAvailability[] }>();
+  // The last two-week fetch and the group size it was made for.
+  const [cached, setCached] = useState<{ attendees: number; days: DayAvailability[] }>();
   const [failed, setFailed] = useState(false);
-  const [selection, setSelection] = useState<{ date: string; start: number }>();
-  const [alias, setAlias] = useState('');
-  const [notice, setNotice] = useState('');
+  const [selection, setSelection] = useState<Card & { date: string }>();
+  const [booked, setBooked] = useState<Booked & { id: number }>();
+  const reload = () => setRefresh((value) => value + 1);
 
   useEffect(() => {
-    function reload() {
-      setRefresh((value) => value + 1);
-    }
     const timer = setInterval(reload, 60000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') reload();
@@ -34,9 +33,9 @@ export function Availability({ api }: { api: BookingApi }) {
   useEffect(() => {
     let active = true;
     setFailed(false);
-    api.findAvailability({ attendees, duration }).then(
+    api.findAvailability(attendees).then(
       (days) => {
-        if (active) setCached({ attendees, duration, days });
+        if (active) setCached({ attendees, days });
       },
       () => {
         if (active) setFailed(true);
@@ -45,109 +44,121 @@ export function Availability({ api }: { api: BookingApi }) {
     return () => {
       active = false;
     };
-  }, [api, attendees, duration, refresh]);
+  }, [api, attendees, refresh]);
 
-  const days = cached?.days ?? [];
-  const today = days[0]?.date;
-  const selectedDate = days.some((day) => day.date === date) ? date : today;
-  const current = cached?.attendees === attendees && cached.duration === duration;
-  const result = current ? dayToShow(days, selectedDate) : undefined;
+  // While a new group size loads, the old times stay visible but can't be pressed.
+  const current = cached?.attendees === attendees;
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
-      <View style={{ gap: 6, marginBottom: 8 }}>
-        <Text style={{ color: '#076650', fontSize: 12, fontWeight: '700', letterSpacing: 1.2 }}>
-          BROOMKIE
+    <View style={{ flex: 1 }}>
+      <View style={styles.participants}>
+        <Text style={styles.label}>Participants</Text>
+        <Button
+          label="Remove one participant"
+          disabled={attendees === 1}
+          onPress={() => setAttendees(attendees - 1)}
+          style={styles.step}
+        >
+          <Text style={styles.sign}>−</Text>
+        </Button>
+        <Text
+          accessibilityLabel={`${attendees} ${attendees === 1 ? 'participant' : 'participants'}`}
+          accessibilityLiveRegion="polite"
+          style={styles.count}
+        >
+          {attendees}
         </Text>
-        <Text accessibilityRole="header" style={s.title}>
-          Book a room
-        </Text>
+        <Button
+          label="Add one participant"
+          disabled={attendees === mostAttendees}
+          onPress={() => setAttendees(attendees + 1)}
+          style={styles.step}
+        >
+          <Text style={styles.sign}>+</Text>
+        </Button>
       </View>
-      <View style={s.row}>
-        <Text style={[s.heading, { flex: 1 }]}>People</Text>
-        <View style={[s.row, { width: 160 }]}>
-          <Choice
-            label="Remove one person"
-            disabled={attendees === 1}
-            onPress={() => setAttendees(attendees - 1)}
-          >
-            −
-          </Choice>
-          <Text style={[s.heading, { minWidth: 32, textAlign: 'center' }]}>{attendees}</Text>
-          <Choice
-            label="Add one person"
-            disabled={attendees === 12}
-            onPress={() => setAttendees(attendees + 1)}
-          >
-            +
-          </Choice>
-        </View>
-      </View>
-      <Text style={s.heading}>Duration in minutes</Text>
-      <View style={[s.row, { flexWrap: 'wrap' }]}>
-        {[30, 60, 90, 120].map((value) => (
-          <Choice key={value} selected={duration === value} onPress={() => setDuration(value)}>
-            {value}
-          </Choice>
-        ))}
-      </View>
-      <Text style={s.heading}>Date</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
-        {days.map((day) => (
-          <Choice
-            key={day.date}
-            selected={day.date === selectedDate}
-            onPress={() => setDate(day.date)}
-          >
-            {day.date === today ? 'Today' : dateLabel(day.date)}
-          </Choice>
-        ))}
-      </ScrollView>
-      <View style={{ height: 1, backgroundColor: '#d5e0dc', marginVertical: 6 }} />
-      <Text accessibilityRole="header" style={s.heading}>
-        Available times
-      </Text>
-      {!!notice && (
-        <Text accessibilityRole="alert" style={s.note}>
-          {notice}
-        </Text>
+
+      {failed && (
+        <Button style={{ marginHorizontal: 20, marginBottom: 12 }} onPress={reload}>
+          Couldn’t load times. Retry
+        </Button>
       )}
-      {selection && (
-        <BookingReview
-          api={api}
-          selection={{ ...selection, attendees, duration }}
-          alias={alias}
-          onAlias={setAlias}
-          onClose={(message) => {
-            setSelection(undefined);
-            setNotice(message ?? '');
-            setRefresh((value) => value + 1);
-          }}
+      {cached && (current || !failed) ? (
+        <View style={{ flex: 1, pointerEvents: current ? 'auto' : 'none' }}>
+          <DayColumns
+            days={cached.days}
+            onSelect={(date, card) => {
+              setBooked(undefined);
+              setSelection({ date, ...card });
+            }}
+          />
+        </View>
+      ) : (
+        <View style={{ flex: 1, paddingHorizontal: 20 }}>
+          {!failed && <Text style={shared.note}>Checking availability…</Text>}
+        </View>
+      )}
+      <Text style={styles.footer}>powered by Broomkie</Text>
+
+      {booked && (
+        <Toast
+          key={booked.id}
+          title={`${booked.roomName} is booked`}
+          detail={`${dateLabel(booked.date)}, ${timeLabel(booked.start)} – ${timeLabel(booked.end)}`}
+          onHide={() => setBooked(undefined)}
         />
       )}
-      {failed ? (
-        <Choice onPress={() => setRefresh(refresh + 1)}>Couldn’t load times. Retry</Choice>
-      ) : !result ? (
-        <Text style={s.note}>Checking availability…</Text>
-      ) : !result.starts.length ? (
-        <Text style={s.note}>No times left. Try a different date or duration.</Text>
-      ) : (
-        <>
-          {selectedDate !== result.date && (
-            <Text style={s.note}>No times left today. Showing the next available day.</Text>
-          )}
-          <Text style={s.note}>{dateLabel(result.date)} · Stockholm time</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {result.starts.map((start) => (
-              <View key={start} style={{ flexBasis: '46%', flexGrow: 1, minWidth: 125 }}>
-                <Choice onPress={() => setSelection({ date: result.date, start })}>
-                  {timeLabel(start)} – {timeLabel(start + duration)}
-                </Choice>
-              </View>
-            ))}
-          </View>
-        </>
+      {selection && (
+        <BookingPopup
+          api={api}
+          date={selection.date}
+          slots={cached?.days.find(({ date }) => date === selection.date)?.slots ?? []}
+          attendees={attendees}
+          start={selection.start}
+          end={selection.end}
+          onCancel={() => setSelection(undefined)}
+          onBooked={(booking) => {
+            setSelection(undefined);
+            setBooked({ ...booking, id: refresh });
+            reload();
+          }}
+          onStale={reload}
+        />
       )}
-    </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  participants: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 18,
+  },
+  label: { flex: 1, fontSize: 22, fontWeight: '700', color: colors.ink },
+  step: {
+    width: 64,
+    height: 58,
+    borderRadius: 16,
+    paddingHorizontal: 0,
+    boxShadow: `0 3px 0 ${colors.edge}`,
+  },
+  sign: { fontSize: 32, lineHeight: 36, fontWeight: '500', color: colors.green },
+  count: {
+    width: 56,
+    textAlign: 'center',
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  footer: {
+    fontSize: 11,
+    color: colors.soft,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
+});
