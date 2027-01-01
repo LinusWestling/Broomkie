@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { BookingApi, Slot } from '../shared/bookingApi.ts';
+import type { BookingApi, BookingRequest, Slot } from '../shared/bookingApi.ts';
 import { randomAlias } from './aliases';
 import { Button, colors, styles as shared } from './controls';
 import {
@@ -24,7 +24,7 @@ import {
   type TimeOption,
 } from './schedule';
 
-export type Booked = { roomName: string; date: string; start: number; end: number };
+export type Booked = BookingRequest & { roomName: string };
 
 type Props = {
   api: BookingApi;
@@ -69,21 +69,22 @@ export function BookingPopup({ api, date, slots, attendees, onCancel, onBooked, 
 
   async function book() {
     if (inFlight.current || !alias.trim() || !fits) return;
+    const payload: BookingRequest = {
+      date,
+      start: from,
+      duration: to - from,
+      attendees,
+      bookedBy: { kind: 'guest', alias },
+    };
     inFlight.current = true;
     setOpen(undefined);
     setSaving(true);
     setError('');
     try {
-      const result = await api.bookRoom({
-        date,
-        start: from,
-        duration: to - from,
-        attendees,
-        bookedBy: { kind: 'guest', alias },
-      });
+      const result = await api.bookRoom(payload);
       switch (result.status) {
         case 'booked':
-          onBooked({ roomName: result.roomName, date, start: from, end: to });
+          onBooked({ ...payload, roomName: result.roomName });
           break;
         case 'busy':
           setError('The database is busy. Please try again.');

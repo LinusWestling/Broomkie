@@ -33,7 +33,7 @@ export function Availability({ api }: { api: BookingApi }) {
   useEffect(() => {
     let active = true;
     setFailed(false);
-    api.findAvailability(attendees).then(
+    api.findAvailability({ attendees }).then(
       (days) => {
         if (active) setCached({ attendees, days });
       },
@@ -104,7 +104,7 @@ export function Availability({ api }: { api: BookingApi }) {
         <Toast
           key={booked.id}
           title={`${booked.roomName} is booked`}
-          detail={`${dateLabel(booked.date)}, ${timeLabel(booked.start)} – ${timeLabel(booked.end)}`}
+          detail={`${dateLabel(booked.date)}, ${timeLabel(booked.start)} – ${timeLabel(booked.start + booked.duration)}`}
           onHide={() => setBooked(undefined)}
         />
       )}

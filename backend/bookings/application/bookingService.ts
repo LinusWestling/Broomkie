@@ -8,7 +8,7 @@ export function createBookingService(
   now = () => new Date(),
 ): BookingApi {
   return {
-    async findAvailability(attendees) {
+    async findAvailability({ attendees }) {
       const time = now();
       const dates = bookingDates(time);
       const { rooms, reservations } = await repository.loadDays(dates[0], dates[dates.length - 1]);

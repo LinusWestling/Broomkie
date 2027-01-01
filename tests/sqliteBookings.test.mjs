@@ -48,7 +48,7 @@ test('assigns the smallest free room, keeps adjacent times and separates days', 
   assert.deepEqual(Object.keys(loaded.reservations[0]).sort(), ['date', 'end', 'roomId', 'start']);
 
   await api.bookRoom(request);
-  const [monday, tuesday] = await api.findAvailability(request.attendees);
+  const [monday, tuesday] = await api.findAvailability({ attendees: request.attendees });
   assert.equal(longest(monday, 480), 60);
   assert.equal(longest(monday, 510), 30);
   assert.equal(longest(monday, 540), 0);
@@ -64,7 +64,7 @@ test('two connections see busy during a write and unavailable after the last roo
   const file = join(dir, 'test.db');
   const first = connect(t, file);
   const second = connect(t, file);
-  assert.ok(longest((await second.api.findAvailability(12))[0], request.start));
+  assert.ok(longest((await second.api.findAvailability({ attendees: 12 }))[0], request.start));
   first.db.exec('BEGIN IMMEDIATE');
   assert.deepEqual(await second.api.bookRoom(request), { status: 'busy' });
   first.db.exec('ROLLBACK');
@@ -77,7 +77,7 @@ test('two connections see busy during a write and unavailable after the last roo
   assert.deepEqual(await second.api.bookRoom({ ...request, start: 570 }), {
     status: 'unavailable',
   });
-  assert.ok(!longest((await second.api.findAvailability(12))[0], request.start));
+  assert.ok(!longest((await second.api.findAvailability({ attendees: 12 }))[0], request.start));
   const rows = second.db.prepare('SELECT alias FROM bookings').all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].alias, request.bookedBy.alias);
@@ -101,7 +101,7 @@ test('loads an inclusive date range and sees new bookings immediately', async (t
   const { reservations } = await repository.loadDays('2026-03-24', '2026-03-25');
   assert.deepEqual(reservations.map(({ date }) => date).sort(), ['2026-03-24', '2026-03-25']);
 
-  const days = await api.findAvailability(request.attendees);
+  const days = await api.findAvailability({ attendees: request.attendees });
   assert.ok(days.slice(0, 4).every((day) => !longest(day, request.start)));
   assert.ok(longest(days[4], request.start));
 });

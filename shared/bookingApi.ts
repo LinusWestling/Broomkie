@@ -8,6 +8,9 @@ export type Slot = { start: number; longest: number };
 // Every half-hour slot of the day, in order.
 export type DayAvailability = { date: string; slots: Slot[] };
 
+// Each API call takes one payload object, so a new field is added here and where it is built.
+export type AvailabilityQuery = { attendees: number };
+
 export type BookingRequest = {
   date: string;
   duration: number;
@@ -22,6 +25,6 @@ export type BookingResult =
 
 export interface BookingApi {
   // Every bookable day from today through 14 days ahead. Today comes first, even on a weekend.
-  findAvailability(attendees: number): Promise<DayAvailability[]>;
+  findAvailability(query: AvailabilityQuery): Promise<DayAvailability[]>;
   bookRoom(request: BookingRequest): Promise<BookingResult>;
 }
